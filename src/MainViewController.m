@@ -252,7 +252,7 @@ typedef NS_ENUM(NSInteger, HGSection) {
             if (![HGDeviceSupport isSupported]) {
                 return [HGDeviceSupport unsupportedReason];
             }
-            return @"iPhone dòng Plus dùng cử chỉ iPhone XS Max (2688), iPhone thường nút Home dùng cử chỉ iPhone X/XS (2436). Tự động sao lưu tệp gốc trước khi bật.";
+            return @"Tất cả iPhone nút Home được hỗ trợ (bao gồm dòng Plus và dòng thường) đều dùng cử chỉ iPhone X/XS (2436). Tự động sao lưu tệp gốc trước khi bật.";
         case HGSectionBackup:
             return @"Bản backup nguyên gốc được lưu tại /var/mobile/HomeGestureTS/com.apple.MobileGestalt.plist.orig và không bao giờ bị ghi đè. Hãy khôi phục bản gốc trước khi cập nhật iOS.";
         default:

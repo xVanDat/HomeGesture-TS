@@ -74,9 +74,8 @@
 + (NSInteger)targetSubType {
     switch ([self deviceCategory]) {
         case HGDeviceCategoryPlusHomeButton:
-            return 2688; // iPhone XS Max
         case HGDeviceCategoryStandardHomeButton:
-            return 2436; // iPhone X / XS
+            return 2436; // iPhone X / XS (tương thích cả dòng Plus và thường)
         case HGDeviceCategoryUnsupported:
         default:
             return 0;
@@ -86,7 +85,6 @@
 + (NSString *)targetProfileDescription {
     switch ([self deviceCategory]) {
         case HGDeviceCategoryPlusHomeButton:
-            return @"iPhone XS Max (2688)";
         case HGDeviceCategoryStandardHomeButton:
             return @"iPhone X / XS (2436)";
         case HGDeviceCategoryUnsupported:
