@@ -1,0 +1,90 @@
+name: Build HomeGesture-TS (.tipa)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build TrollStore TIPA (Theos on Ubuntu 22.04)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install base packages & Procursus ldid
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot perl zip unzip xz-utils curl git build-essential
+          sudo curl -fsSL -o /usr/local/bin/ldid https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64
+          sudo chmod +x /usr/local/bin/ldid
+          ldid --version || true
+
+      - name: Setup Theos, Linux iOS Toolchain & SDK
+        run: |
+          THEOS="$HOME/theos"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
+
+          mkdir -p "$THEOS/toolchain" "$THEOS/sdks"
+          curl -fsSL https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz \
+            | tar -xJf - -C "$THEOS/toolchain/"
+
+          if [[ ! -x "$THEOS/toolchain/linux/iphone/bin/clang" ]]; then
+            echo "ERROR: iOS Toolchain clang not found"
+            exit 1
+          fi
+
+          curl -fsSL https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz \
+            | tar -xJf - -C "$THEOS/sdks/"
+
+          ls -la "$THEOS/sdks/"
+
+      - name: Build Root Helper (homegesturehelper)
+        run: |
+          make -C Helper clean
+          make -C Helper FINALPACKAGE=1
+
+      - name: Build Main App (HomeGestureTS.app)
+        run: |
+          make clean
+          make FINALPACKAGE=1
+
+      - name: Sign & Package HomeGestureTS.tipa
+        run: |
+          rm -rf build HomeGestureTS.tipa
+          mkdir -p build/Payload
+
+          cp -r .theos/obj/HomeGestureTS.app build/Payload/HomeGestureTS.app
+          cp Helper/.theos/obj/homegesturehelper build/Payload/HomeGestureTS.app/homegesturehelper
+
+          if [[ ! -f build/Payload/HomeGestureTS.app/Info.plist ]]; then
+            cp Resources/Info.plist build/Payload/HomeGestureTS.app/Info.plist
+          fi
+
+          chmod +x build/Payload/HomeGestureTS.app/HomeGestureTS
+          chmod +x build/Payload/HomeGestureTS.app/homegesturehelper
+
+          ldid -SHelper/entitlements.plist build/Payload/HomeGestureTS.app/homegesturehelper
+          ldid -Sentitlements.plist build/Payload/HomeGestureTS.app/HomeGestureTS
+
+          echo "=== Bundle contents ==="
+          ls -la build/Payload/HomeGestureTS.app/
+          echo "=== Main binary entitlements ==="
+          ldid -e build/Payload/HomeGestureTS.app/HomeGestureTS
+          echo "=== Helper binary entitlements ==="
+          ldid -e build/Payload/HomeGestureTS.app/homegesturehelper
+
+          cd build
+          zip -vr ../HomeGestureTS.tipa Payload
+
+      - name: Upload HomeGestureTS.tipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomeGestureTS-tipa
+          path: HomeGestureTS.tipa
+          if-no-files-found: error

@@ -1,0 +1,7 @@
+.theos/
+packages/
+build/
+*.tipa
+*.ipa
+*.deb
+.DS_Store
