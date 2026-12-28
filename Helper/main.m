@@ -349,53 +349,42 @@ static int performStatus(void) {
     return 0;
 }
 
-static void killProcessByName(NSString *targetName) {
-    int maxArgSize = 0;
-    size_t argSizeLen = sizeof(maxArgSize);
-    if (sysctl((int[]){CTL_KERN, KERN_ARGMAX}, 2, &maxArgSize, &argSizeLen, NULL, 0) == -1 || maxArgSize <= 0) {
-        maxArgSize = 4096;
-    }
+static int killProcessByName(const char *targetName, int sig) {
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0 };
+    size_t size = 0;
+    if (sysctl(mib, 4, NULL, &size, NULL, 0) != 0) return -1;
 
-    int mib[3] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL};
-    size_t length = 0;
-    if (sysctl(mib, 3, NULL, &length, NULL, 0) < 0 || length == 0) return;
+    struct kinfo_proc *procs = (struct kinfo_proc *)malloc(size);
+    if (!procs) return -1;
 
-    struct kinfo_proc *procs = (struct kinfo_proc *)malloc(length);
-    if (!procs) return;
-
-    if (sysctl(mib, 3, procs, &length, NULL, 0) < 0) {
-        free(procs);
-        return;
-    }
-
-    int count = (int)(length / sizeof(struct kinfo_proc));
-    char *argBuf = (char *)malloc((size_t)maxArgSize);
-    if (!argBuf) {
-        free(procs);
-        return;
-    }
-
-    for (int i = 0; i < count; i++) {
-        pid_t pid = procs[i].kp_proc.p_pid;
-        if (pid <= 1) continue;
-
-        size_t bufSize = (size_t)maxArgSize;
-        if (sysctl((int[]){CTL_KERN, KERN_PROCARGS2, pid}, 3, argBuf, &bufSize, NULL, 0) == 0 && bufSize > sizeof(int)) {
-            NSString *execPath = [NSString stringWithUTF8String:(argBuf + sizeof(int))];
-            if ([execPath.lastPathComponent isEqualToString:targetName]) {
-                kill(pid, SIGTERM);
+    int killed = 0;
+    if (sysctl(mib, 4, procs, &size, NULL, 0) == 0) {
+        size_t count = size / sizeof(struct kinfo_proc);
+        for (size_t i = 0; i < count; i++) {
+            const char *name = procs[i].kp_proc.p_comm;
+            if (strcmp(name, targetName) == 0) {
+                pid_t pid = procs[i].kp_proc.p_pid;
+                if (pid > 1 && kill(pid, sig) == 0) {
+                    killed++;
+                }
             }
         }
     }
 
-    free(argBuf);
     free(procs);
+    return killed;
 }
 
 static int performRespring(void) {
-    killProcessByName(@"backboardd");
-    killProcessByName(@"SpringBoard");
-    return 0;
+    // Soft respring (SIGTERM to SpringBoard only), matching TrollStore / IconChanger-TS:
+    // applies Home Gesture cleanly without closing background apps or media playback.
+    int k = killProcessByName("SpringBoard", SIGTERM);
+    if (k > 0) {
+        printOut(@"soft_respring_ok");
+        return 0;
+    }
+    printErr(@"Không tìm thấy tiến trình SpringBoard để Soft Respring");
+    return 1;
 }
 
 int main(int argc, char *argv[], char *envp[]) {

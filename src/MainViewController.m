@@ -117,7 +117,7 @@ typedef NS_ENUM(NSInteger, HGSection) {
 
             if (ok) {
                 [self promptRespringWithTitle:@"Đã bật Home Gesture"
-                                      message:[NSString stringWithFormat:@"Đã cập nhật ArtworkDeviceSubType thành %ld và lưu bản backup gốc.\n\nHãy Respring để áp dụng thay đổi.", (long)subType]];
+                                      message:[NSString stringWithFormat:@"Đã cập nhật ArtworkDeviceSubType thành %ld và lưu bản backup gốc.\n\nHãy Soft Respring để áp dụng (không đóng app nền hay media).", (long)subType]];
             } else {
                 [self showAlertWithTitle:@"Áp dụng thất bại"
                                  message:err.localizedDescription ?: @"Không rõ nguyên nhân."];
@@ -163,7 +163,7 @@ typedef NS_ENUM(NSInteger, HGSection) {
 
             if (ok) {
                 [self promptRespringWithTitle:@"Đã khôi phục bản gốc"
-                                      message:@"Tệp com.apple.MobileGestalt.plist gốc đã được khôi phục nguyên vẹn.\n\nHãy Respring để trở về giao diện mặc định."];
+                                      message:@"Tệp com.apple.MobileGestalt.plist gốc đã được khôi phục nguyên vẹn.\n\nHãy Soft Respring để trở về giao diện mặc định (không đóng app nền hay media)."];
             } else {
                 [self showAlertWithTitle:@"Khôi phục thất bại"
                                  message:err.localizedDescription ?: @"Không tìm thấy bản backup hợp lệ."];
@@ -178,7 +178,7 @@ typedef NS_ENUM(NSInteger, HGSection) {
         BOOL ok = [HGRootBridge respringWithError:&err];
         if (!ok) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                [self showAlertWithTitle:@"Respring thất bại" message:err.localizedDescription ?: @"Không thể khởi động lại backboardd/SpringBoard."];
+                [self showAlertWithTitle:@"Soft Respring thất bại" message:err.localizedDescription ?: @"Không thể khởi động lại SpringBoard."];
             });
         }
     });
@@ -213,7 +213,7 @@ typedef NS_ENUM(NSInteger, HGSection) {
 - (void)promptRespringWithTitle:(NSString *)title message:(NSString *)message {
     [self showConfirmAlertWithTitle:title
                             message:message
-                       confirmTitle:@"Respring ngay"
+                       confirmTitle:@"Soft Respring ngay"
                         destructive:NO
                           onConfirm:^{
         [self executeRespring];
@@ -349,7 +349,7 @@ typedef NS_ENUM(NSInteger, HGSection) {
 
     // HGSectionSystem
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
-    cell.textLabel.text = @"Respring (backboardd & SpringBoard)";
+    cell.textLabel.text = @"Soft Respring (giữ app nền & media)";
     cell.textLabel.textColor = self.status.rootAvailable ? [UIColor systemBlueColor] : [UIColor secondaryLabelColor];
     return cell;
 }
@@ -377,9 +377,9 @@ typedef NS_ENUM(NSInteger, HGSection) {
             } onCancel:nil];
         }
     } else if (indexPath.section == HGSectionSystem && indexPath.row == 0) {
-        [self showConfirmAlertWithTitle:@"Respring thiết bị?"
-                                message:@"Khởi động lại backboardd và SpringBoard để nạp lại cấu hình MobileGestalt."
-                           confirmTitle:@"Respring"
+        [self showConfirmAlertWithTitle:@"Soft Respring?"
+                                message:@"Khởi động lại SpringBoard để áp dụng Home Gesture mà không đóng các ứng dụng nền hay media đang phát."
+                           confirmTitle:@"Soft Respring"
                             destructive:NO
                               onConfirm:^{
             [self executeRespring];
